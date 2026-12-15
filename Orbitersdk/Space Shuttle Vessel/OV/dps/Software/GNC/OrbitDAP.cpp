@@ -1796,11 +1796,12 @@ void OrbitDAP::PaintUNIVPTGDisplay(vc::MDU* pMDU) const
 	pMDU->mvprint(20, 15, cbuf);
 	sprintf_s(cbuf, 255, "REQD  %6.2f  %6.2f  %6.2f", REQD_ATT.data[ROLL], REQD_ATT.data[PITCH], REQD_ATT.data[YAW]);
 	pMDU->mvprint(20, 16, cbuf);
-	sprintf_s(cbuf, 255, "ERR   %6.2f  %6.2f  %6.2f", fabs( ATT_ERR.data[ROLL] ), fabs( ATT_ERR.data[PITCH] ), fabs( ATT_ERR.data[YAW] ));
+	const VECTOR3 displayError = -GetAttitudeErrors();
+	sprintf_s(cbuf, 255, "ERR   %6.2f  %6.2f  %6.2f", fabs( displayError.data[ROLL] ), fabs( displayError.data[PITCH] ), fabs( displayError.data[YAW] ));
 	pMDU->mvprint(20, 17, cbuf);
-	pMDU->NumberSign( 25, 17, ATT_ERR.data[ROLL] );
-	pMDU->NumberSign( 33, 17, ATT_ERR.data[PITCH] );
-	pMDU->NumberSign( 41, 17, ATT_ERR.data[YAW] );
+	pMDU->NumberSign( 25, 17, displayError.data[ROLL] );
+	pMDU->NumberSign( 33, 17, displayError.data[PITCH] );
+	pMDU->NumberSign( 41, 17, displayError.data[YAW] );
 	sprintf_s(cbuf, 255, "RATE  %6.3f  %6.3f  %6.3f", fabs( degAngularVelocity.data[ROLL] ), fabs( degAngularVelocity.data[PITCH] ), fabs( degAngularVelocity.data[YAW] ));
 	pMDU->mvprint(20, 18, cbuf);
 	pMDU->NumberSign( 25, 18, degAngularVelocity.data[ROLL] );
@@ -2738,7 +2739,23 @@ MATRIX3 OrbitDAP::GetCurrentLVLHAttMatrix() const
 
 VECTOR3 OrbitDAP::GetAttitudeErrors( void ) const
 {
+	// Display-only total error to the loaded maneuver, independent of the DAP hold target.
+	if ((GetMajorMode() / 100 == 2) && ERRTOT && CurManeuver.IsValid && !bFirstStep &&
+		((DAPControlMode == AUTO) || (DAPControlMode == INRTL)))
+	{
+		MATRIX3 target = CurManeuver.tgtMatrix;
+		if (CurManeuver.Type == AttManeuver::TRK)
+			target = mul(GetCurrentLVLHRefMatrix(), target);
+		return -GetYZX_PYRAnglesFromMatrix(GetRotationErrorMatrix(curM50Matrix, target))*DEG;
+	}
 	return -ATT_ERR;
+}
+
+VECTOR3 OrbitDAP::GetBurnAttitudeErrors(const VECTOR3& degINRTLAtt) const
+{
+	if (bFirstStep) return -ATT_ERR;
+	const MATRIX3 target = GetRotationMatrixYZX(_V(degINRTLAtt.data[ROLL], degINRTLAtt.data[PITCH], degINRTLAtt.data[YAW])*RAD);
+	return -GetYZX_PYRAnglesFromMatrix(GetRotationErrorMatrix(curM50Matrix, target))*DEG;
 }
 
 bool OrbitDAP::GetTimeToAttitude( double& time ) const
