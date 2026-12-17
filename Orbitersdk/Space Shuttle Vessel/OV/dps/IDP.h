@@ -215,6 +215,8 @@ namespace dps
 		virtual bool OnPaint(vc::MDU* pMDU);
 
 		int GetADIAttitude( void );
+		// LVLH ADI angles in degrees: x = pitch, y = yaw, z = roll.
+		VECTOR3 GetADILVLHAttitude( void ) const;
 		int GetADIError( void );
 		int GetADIRate( void );
 		bool GetMECOConfirmedFlag( void ) const;

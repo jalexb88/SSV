@@ -2,9 +2,48 @@
 #include "../../MasterTimingUnit.h"
 #include "../../../Atlantis.h"
 #include "MathSSV.h"
+#include <cmath>
 
 namespace dps
 {
+	VECTOR3 GetOrbitalLVLHAttitude( VESSEL* vessel )
+	{
+		// Use the same Earth-centred M50 state and attitude conventions as OrbitDAP,
+		// but obtain the current data directly so the ADI does not require an active DAP.
+		VECTOR3 pos, vel;
+		vessel->GetRelativePos( vessel->GetGravityRef(), pos );
+		vessel->GetRelativeVel( vessel->GetGravityRef(), vel );
+		pos = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( pos ) );
+		vel = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( vel ) );
+
+		MATRIX3 bodyToM50;
+		vessel->GetRotationMatrix( bodyToM50 );
+		bodyToM50 = ConvertOrbitersimRotationMatrixToM50( bodyToM50 );
+		const MATRIX3 bodyToLVLH = mul( GetGlobalToLVLHMatrix( pos, vel ), bodyToM50 );
+
+		// Extract the Y-Z-X (pitch-yaw-roll) Euler angles from the body-to-LVLH matrix.
+		// atan2 avoids the asin domain error and allows pitch and roll over 360 degrees.
+		const double cy = std::hypot( bodyToLVLH.m11, bodyToLVLH.m31 );
+		const double yaw = atan2( bodyToLVLH.m21, cy );
+		double pitch, roll;
+		if (cy > 1.0e-10)
+		{
+			pitch = atan2( -bodyToLVLH.m31, bodyToLVLH.m11 );
+			roll = atan2( -bodyToLVLH.m23, bodyToLVLH.m22 );
+		}
+		else
+		{
+			// At +/-90 degrees yaw, pitch and roll are not independently defined.
+			// Set roll to zero and retain their combined rotation in pitch.
+			pitch = atan2( bodyToLVLH.m13, bodyToLVLH.m33 );
+			roll = 0.0;
+		}
+
+		return _V( fmod( pitch * DEG + 360.0, 360.0 ),
+			fmod( yaw * DEG + 360.0, 360.0 ),
+			fmod( roll * DEG + 360.0, 360.0 ) );
+	}
+
 	MATRIX3 MATRIX(VECTOR3 A, VECTOR3 B, VECTOR3 C)
 	{
 		return _M(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
