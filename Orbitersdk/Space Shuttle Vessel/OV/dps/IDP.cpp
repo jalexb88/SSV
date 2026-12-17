@@ -45,6 +45,7 @@ Date         Developer
 #include "Software/GNC/Landing_SOP.h"
 #include "Software/GNC/OMSBurnSoftware.h"
 #include "Software/GNC/DedicatedDisplay_SOP.h"
+#include "Software/GNC/GNCUtilities.h"
 
 
 namespace dps {
@@ -836,6 +837,31 @@ namespace dps {
 				return pIO_Control->GetSWPos( SW_ADI_ATTITUDE_A6U );
 			default:
 				return 1;// switch in LVLH
+		}
+	}
+
+	VECTOR3 IDP::GetADILVLHAttitude( void ) const
+	{
+		switch (STS()->GetGPCMajorMode())
+		{
+			case 104:
+			case 105:
+			case 106:
+			case 201:
+			case 202:
+			case 301:
+			case 302:
+			case 303:
+			case 801:
+				return GetOrbitalLVLHAttitude( STS() );
+			default:
+				// Retain the existing ascent/entry ADI indications until their
+				// flight-phase-specific reference frame calculations are implemented.
+				double pitch = STS()->GetPitch() * DEG;
+				if (pitch <= 0) pitch += 360;
+				double roll = -STS()->GetBank() * DEG;
+				if (roll <= 0) roll += 360;
+				return _V( pitch, 0.0, roll );
 		}
 	}
 

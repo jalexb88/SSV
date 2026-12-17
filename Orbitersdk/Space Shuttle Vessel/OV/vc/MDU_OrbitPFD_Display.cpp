@@ -34,12 +34,10 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
-		double attRoll = -STS()->GetBank() * DEG;
-		if (attRoll <= 0) attRoll += 360;
-		double attPitch = STS()->GetPitch() * DEG;
-		if (attPitch <= 0) attPitch += 360;
-		double attYaw = 0;//STS()->GetSlipAngle() * DEG;
-		//if (attYaw <= 0) attYaw += 360;
+		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		const double attPitch = attitude.x;
+		const double attYaw = attitude.y;
+		const double attRoll = attitude.z;
 
 		SelectObject( hDC, gdiSSVBFont_h12w7 );
 
@@ -66,12 +64,10 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
-		double attRoll = -STS()->GetBank() * DEG;
-		if (attRoll <= 0) attRoll += 360;
-		double attPitch = STS()->GetPitch() * DEG;
-		if (attPitch <= 0) attPitch += 360;
-		double attYaw = STS()->GetSlipAngle() * DEG;
-		if (attYaw <= 0) attYaw += 360;
+		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		const double attPitch = attitude.x;
+		const double attYaw = attitude.y;
+		const double attRoll = attitude.z;
 
 		skp->SetFont( skpSSVBFont_h12w7 );
 
@@ -895,8 +891,12 @@ namespace vc
 		double cpitch = cos( pitch * RAD );
 		double spitch = sin( pitch * RAD );
 
-		VECTOR3 xdir = _V( cyaw * croll, sroll, -croll * syaw );
-		VECTOR3 zdir = _V( syaw * cpitch + sroll * cyaw * spitch, -croll * spitch, cpitch * cyaw - syaw * sroll * spitch );
+		// The ball represents the inverse of the orbiter attitude.
+		// This is the inverse Y-Z-X attitude in the ADI mesh's coordinate frame
+		// (mesh X = right, Y = down, -Z = forward). Apply yaw before the final
+		// screen-plane roll so the grid also rotates with heads-down attitudes.
+		VECTOR3 xdir = _V( croll * cyaw, sroll * cyaw, -syaw );
+		VECTOR3 zdir = _V( croll * syaw * cpitch + sroll * spitch, sroll * syaw * cpitch - croll * spitch, cyaw * cpitch );
 		STS()->D3D9()->WorldMatrix( &mat, _V( W / 2, H / 2, W + 110 ), xdir, zdir, 1.5556 );
 
 		skp->SetWorldTransform( &mat );

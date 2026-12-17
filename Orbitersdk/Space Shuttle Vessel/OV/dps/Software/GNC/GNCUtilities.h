@@ -52,6 +52,9 @@ namespace dps
 
 	//GENERAL PURPOSE CONVERSIONS
 
+	//Current orbital LVLH attitude in degrees, ordered pitch, yaw, roll (Y-Z-X).
+	VECTOR3 GetOrbitalLVLHAttitude( VESSEL* vessel );
+
 	//Matrix from by three (row) vectors
 	MATRIX3 MATRIX(VECTOR3 A, VECTOR3 B, VECTOR3 C);
 	//Earth-Fixed to Topodetic
