@@ -104,8 +104,8 @@ namespace vc
 				STS()->SetAnimation(anim, position);
 			};
 
-			// ADI ball: orbital LVLH attitude in the selected aft SENSE frame.
-			const VECTOR3 attitude = pAFD->GetIDP()->GetAftADILVLHAttitude();
+			// ADI ball: selected attitude in the aft SENSE frame.
+			const VECTOR3 attitude = pAFD->GetIDP()->GetAftADISelectedAttitude();
 			driveADI(anim_adiR, fmod(360.0 - attitude.z, 360.0) / 360.0, true);
 			driveADI(anim_adiP, attitude.x / 360.0, true);
 			driveADI(anim_adiY, attitude.y / 360.0, true);

@@ -585,8 +585,8 @@ namespace vc {
 			VECTOR3 inertialVelocity = _V(0, 0, 0);
 			if (ascentTapes) STS()->GetRelativeVel(STS()->GetSurfaceRef(), inertialVelocity);
 
-			// ADI ball: shared flight-phase LVLH attitude (pitch, yaw, roll in degrees).
-			const VECTOR3 attitude = idp->GetADILVLHAttitude();
+			// ADI ball: shared selected attitude (pitch, yaw, roll in degrees).
+			const VECTOR3 attitude = idp->GetADISelectedAttitude();
 			// Forward mechanical roll gimbal has the opposite sign to the MEDS roll.
 			driveADI(anim_adiR, fmod(360.0 - attitude.z, 360.0) / 360.0, true);
 			driveADI(anim_adiP, attitude.x / 360.0, true);
