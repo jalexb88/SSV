@@ -116,20 +116,21 @@ namespace vc
 			av *= DEG;
 			av.z = -av.z;
 			av.x = -av.x;
+			av = pAFD->GetIDP()->TransformAftADIVector(av);
 			int adirate = pAFD->GetIDP()->GetADIRate();
 			double maxRate = (adirate == 1) ? 5.0 : (adirate == 2) ? 10.0 : 1.0;
 
 			STS()->SetAnimation(anim_needle_RollRateCDR, max(0.0, min(1.0, 0.5 + av.z / (2.0 * maxRate))));
-			STS()->SetAnimation(anim_needle_PitchRateCDR, max(0.0, min(1.0, 0.5 + av.x / (2.0 * maxRate))));
+			STS()->SetAnimation(anim_needle_PitchRateCDR, max(0.0, min(1.0, 0.5 - av.x / (2.0 * maxRate))));
 			STS()->SetAnimation(anim_needle_YawRateCDR, max(0.0, min(1.0, 0.5 + av.y / (2.0 * maxRate))));
 
 			// Error needles
-			VECTOR3 atterr = pAFD->GetIDP()->GetAttitudeCommandErrors();
+			VECTOR3 atterr = pAFD->GetIDP()->TransformAftADIVector(pAFD->GetIDP()->GetAttitudeCommandErrors());
 			int adierr = pAFD->GetIDP()->GetADIError();
 			double maxRate2 = (adierr == 1) ? 5.0 : (adierr == 2) ? 10.0 : 1.0;
 
 			driveADI(anim_needle_RollErrorCDR, max(0.0, min(1.0, 0.5 + atterr.z / (2.0 * maxRate2))), false);
-			driveADI(anim_needle_PitchErrorCDR, max(0.0, min(1.0, 0.5 + atterr.x / (2.0 * maxRate2))), false);
+			driveADI(anim_needle_PitchErrorCDR, max(0.0, min(1.0, 0.5 - atterr.x / (2.0 * maxRate2))), false);
 			driveADI(anim_needle_YawErrorCDR, max(0.0, min(1.0, 0.5 + atterr.y / (2.0 * maxRate2))), false);
 		}
 	}
