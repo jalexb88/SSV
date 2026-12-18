@@ -35,6 +35,11 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
+		if (usMDUID == MDUID_AFD1)
+		{
+			av = GetIDP()->TransformAftADIVector( av );
+			atterr = GetIDP()->TransformAftADIVector( atterr );
+		}
 		// Only the aft flight display uses the selected A6U SENSE frame.
 		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
 			? GetIDP()->GetAftADILVLHAttitude()
@@ -69,6 +74,11 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
+		if (usMDUID == MDUID_AFD1)
+		{
+			av = GetIDP()->TransformAftADIVector( av );
+			atterr = GetIDP()->TransformAftADIVector( atterr );
+		}
 		// Only the aft flight display uses the selected A6U SENSE frame.
 		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
 			? GetIDP()->GetAftADILVLHAttitude()
