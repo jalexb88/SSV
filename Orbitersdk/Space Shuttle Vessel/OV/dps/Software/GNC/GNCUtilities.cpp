@@ -6,44 +6,45 @@
 
 namespace dps
 {
-	VECTOR3 GetOrbitalLVLHAttitude( VESSEL* vessel, ADISense sense )
+	VECTOR3 GetADIFrameAttitude( VESSEL* vessel, bool inertial, ADISense sense )
 	{
-		// Use the same Earth-centred M50 state and attitude conventions as OrbitDAP,
-		// but obtain the current data directly so the ADI does not require an active DAP.
-		VECTOR3 pos, vel;
-		vessel->GetRelativePos( vessel->GetGravityRef(), pos );
-		vessel->GetRelativeVel( vessel->GetGravityRef(), vel );
-		pos = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( pos ) );
-		vel = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( vel ) );
-
-		MATRIX3 bodyToM50;
-		vessel->GetRotationMatrix( bodyToM50 );
-		bodyToM50 = ConvertOrbitersimRotationMatrixToM50( bodyToM50 );
-		MATRIX3 bodyToLVLH = mul( GetGlobalToLVLHMatrix( pos, vel ), bodyToM50 );
+		// Use the same M50 frame as OrbitDAP without requiring an active DAP.
+		MATRIX3 attitudeMatrix;
+		vessel->GetRotationMatrix( attitudeMatrix );
+		attitudeMatrix = ConvertOrbitersimRotationMatrixToM50( attitudeMatrix );
+		if (!inertial)
+		{
+			VECTOR3 pos, vel;
+			vessel->GetRelativePos( vessel->GetGravityRef(), pos );
+			vessel->GetRelativeVel( vessel->GetGravityRef(), vel );
+			pos = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( pos ) );
+			vel = mul( M_J2000_to_M50, ConvertBetweenLHAndRHFrames( vel ) );
+			attitudeMatrix = mul( GetGlobalToLVLHMatrix( pos, vel ), attitudeMatrix );
+		}
 
 		if (sense == ADISense::MinusZ)
 		{
 			// JSC-10511, figure 9-3: -Z sense axes are -Z, -Y, -X in body coordinates.
 			// Transform the sense axes before extracting Euler angles; do not swap Euler angles.
 			const MATRIX3 senseToBody = _M( 0, 0, -1, 0, -1, 0, -1, 0, 0 );
-			bodyToLVLH = mul( bodyToLVLH, senseToBody );
+			attitudeMatrix = mul( attitudeMatrix, senseToBody );
 		}
 
-		// Extract the Y-Z-X (pitch-yaw-roll) Euler angles from the body-to-LVLH matrix.
+		// Extract the Y-Z-X (pitch-yaw-roll) Euler angles from the attitude matrix.
 		// atan2 avoids the asin domain error and allows pitch and roll over 360 degrees.
-		const double cy = std::hypot( bodyToLVLH.m11, bodyToLVLH.m31 );
-		double yaw = atan2( bodyToLVLH.m21, cy );
+		const double cy = std::hypot( attitudeMatrix.m11, attitudeMatrix.m31 );
+		double yaw = atan2( attitudeMatrix.m21, cy );
 		double pitch, roll;
 		if (cy > 1.0e-10)
 		{
-			pitch = atan2( -bodyToLVLH.m31, bodyToLVLH.m11 );
-			roll = atan2( -bodyToLVLH.m23, bodyToLVLH.m22 );
+			pitch = atan2( -attitudeMatrix.m31, attitudeMatrix.m11 );
+			roll = atan2( -attitudeMatrix.m23, attitudeMatrix.m22 );
 		}
 		else
 		{
 			// At +/-90 degrees yaw, pitch and roll are not independently defined.
 			// Set roll to zero and retain their combined rotation in pitch.
-			pitch = atan2( bodyToLVLH.m13, bodyToLVLH.m33 );
+			pitch = atan2( attitudeMatrix.m13, attitudeMatrix.m33 );
 			roll = 0.0;
 		}
 
