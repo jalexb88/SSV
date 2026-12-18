@@ -82,6 +82,7 @@ namespace vc
 
 		void OnPreStep(double simt, double simdt, double mjd) override;
 
+		bool bADIInitialized = false;
 		UINT anim_adiR = -1, anim_adiP = -1, anim_adiY = -1;
 		MGROUP_TRANSFORM* mgr_adiR = nullptr, * mgr_adiP = nullptr, * mgr_adiY = nullptr;
 		ANIMATIONCOMPONENT_HANDLE ach_ADIroll = nullptr, ach_ADIpitch = nullptr, ach_ADIyaw = nullptr;

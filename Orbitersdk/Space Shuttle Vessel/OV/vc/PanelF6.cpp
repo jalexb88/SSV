@@ -550,6 +550,28 @@ namespace vc {
 			const int MM = STS()->GetGPCMajorMode();
 			pTapeState->SetMode(MM, simdt);
 			pHSIState->BeginStep(MM);
+			const bool initializeADI = !bADIInitialized && MM > 0;
+			if (MM > 0) bADIInitialized = true;
+
+			// Use the existing animation position; no separate position state or scenario data.
+			// Estimated maximum slew: 90 deg/s for gimbals, 1 stroke/s for needles.
+			auto driveADI = [&](UINT anim, double target, bool rotary)
+			{
+				if (MM <= 0 || !std::isfinite(target)) return;
+				if (rotary) target -= std::floor(target);
+				if (initializeADI)
+				{
+					STS()->SetAnimation(anim, target);
+					return;
+				}
+				if (!std::isfinite(simdt) || simdt <= 0.0) return;
+				const double current = STS()->GetAnimation(anim);
+				const double delta = rotary ? std::remainder(target - current, 1.0) : target - current;
+				const double limit = (rotary ? 0.25 : 1.0) * simdt;
+				double position = std::fabs(delta) <= limit ? target : current + std::copysign(limit, delta);
+				if (rotary) position -= std::floor(position);
+				STS()->SetAnimation(anim, position);
+			};
 
 			// Display availability by major mode (PASS User's Guide OI-20, Table 4.7-1).
 			const bool ascentTapes = MM == 102 || MM == 103 || MM == 601;
@@ -575,13 +597,12 @@ namespace vc {
 			VECTOR3 inertialVelocity = _V(0, 0, 0);
 			if (ascentTapes) STS()->GetRelativeVel(STS()->GetSurfaceRef(), inertialVelocity);
 
-			// ADI ball: local attitude, using sideslip as the non-entry yaw proxy.
-			double attRoll = STS()->GetBank();
-			double attPitch = STS()->GetPitch();
-			double attYaw = sideslip;
-
-			if (cos(attRoll) < 0) attYaw = -attYaw;
-			if (cos(attYaw) < 0) attRoll = -attRoll;
+			// ADI ball: shared flight-phase LVLH attitude (pitch, yaw, roll in degrees).
+			const VECTOR3 attitude = idp->GetADILVLHAttitude();
+			// Forward mechanical roll gimbal has the opposite sign to the MEDS roll.
+			driveADI(anim_adiR, fmod(360.0 - attitude.z, 360.0) / 360.0, true);
+			driveADI(anim_adiP, attitude.x / 360.0, true);
+			driveADI(anim_adiY, attitude.y / 360.0, true);
 
 			auto normalizeAngle = [](double angle)
 			{
@@ -589,13 +610,6 @@ namespace vc {
 				if (angle < 0) angle += PI2;
 				return angle;
 			};
-			attRoll = normalizeAngle(attRoll);
-			attPitch = normalizeAngle(attPitch);
-			attYaw = entryPhase ? 0.0 : normalizeAngle(attYaw);
-
-			STS()->SetAnimation(anim_adiR, attRoll / 360.0 * DEG);
-			STS()->SetAnimation(anim_adiP, attPitch / 360.0 * DEG);
-			STS()->SetAnimation(anim_adiY, attYaw / 360.0 * DEG);
 
 			// ADI rate needles: Aerojet DAP display rates during entry/TAEM; vessel rates otherwise.
 			VECTOR3 adiRates;
@@ -672,9 +686,9 @@ namespace vc {
 				}
 			}
 
-			STS()->SetAnimation(anim_needle_RollErrorCDR, needlePosition(atterr.z, rollErrorScale));
-			STS()->SetAnimation(anim_needle_PitchErrorCDR, needlePosition(-pitchError, pitchErrorScale));
-			STS()->SetAnimation(anim_needle_YawErrorCDR, needlePosition(atterr.y, yawErrorScale));
+			driveADI(anim_needle_RollErrorCDR, needlePosition(atterr.z, rollErrorScale), false);
+			driveADI(anim_needle_PitchErrorCDR, needlePosition(-pitchError, pitchErrorScale), false);
+			driveADI(anim_needle_YawErrorCDR, needlePosition(atterr.y, yawErrorScale), false);
 
 			// HSI navigation: prepare heading, course, bearing, range and deviation targets.
 			bool brgValid = false;

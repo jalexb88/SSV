@@ -19,6 +19,7 @@ Date         Developer
 2026/12/01   GLS
 ********************************************/
 #include "AftMDU.h"
+#include <cmath>
 #include "MDU.h"
 #include "../Atlantis.h"
 #include "../ParameterValues.h"
@@ -78,32 +79,36 @@ namespace vc
 	{
 		if (!bHasMEDS)
 		{
-			int MM = STS()->GetGPCMajorMode();
+			const int MM = STS()->GetGPCMajorMode();
+			const bool initializeADI = !bADIInitialized && MM > 0;
+			if (MM > 0) bADIInitialized = true;
+			if (MM != 201 && MM != 202 && MM != 801) return;
 
-			if (MM != 201 && MM != 202 && MM != 801)
+			// Use the existing animation position; no separate position state or scenario data.
+			// Estimated maximum slew: 90 deg/s for gimbals, 1 stroke/s for needles.
+			auto driveADI = [&](UINT anim, double target, bool rotary)
 			{
-				return;
-			}
+				if (MM <= 0 || !std::isfinite(target)) return;
+				if (rotary) target -= std::floor(target);
+				if (initializeADI)
+				{
+					STS()->SetAnimation(anim, target);
+					return;
+				}
+				if (!std::isfinite(simdt) || simdt <= 0.0) return;
+				const double current = STS()->GetAnimation(anim);
+				const double delta = rotary ? std::remainder(target - current, 1.0) : target - current;
+				const double limit = (rotary ? 0.25 : 1.0) * simdt;
+				double position = std::fabs(delta) <= limit ? target : current + std::copysign(limit, delta);
+				if (rotary) position -= std::floor(position);
+				STS()->SetAnimation(anim, position);
+			};
 
-			//ADI
-			double attRoll = -STS()->GetBank();
-			double attPitch = STS()->GetPitch();
-			double attYaw = STS()->GetSlipAngle();
-
-			if (cos(attRoll) < 0) attYaw = -attYaw;
-
-			if (attRoll >= PI2) attRoll -= PI2;
-			if (attRoll < 0) attRoll += PI2;
-
-			if (attPitch >= PI2) attPitch -= PI2;
-			if (attPitch < 0) attPitch += PI2;
-
-			if (attYaw >= PI2) attYaw -= PI2;
-			if (attYaw < 0) attYaw += PI2;
-
-			STS()->SetAnimation(anim_adiR, attRoll / 360.0 * DEG);
-			STS()->SetAnimation(anim_adiP, attPitch / 360.0 * DEG);
-			STS()->SetAnimation(anim_adiY, attYaw / 360.0 * DEG);
+			// ADI ball: orbital LVLH attitude in the selected aft SENSE frame.
+			const VECTOR3 attitude = pAFD->GetIDP()->GetAftADILVLHAttitude();
+			driveADI(anim_adiR, fmod(360.0 - attitude.z, 360.0) / 360.0, true);
+			driveADI(anim_adiP, attitude.x / 360.0, true);
+			driveADI(anim_adiY, attitude.y / 360.0, true);
 
 			// Rate needles
 			VECTOR3 av;// x = pitch, y = yaw, z = roll
@@ -123,9 +128,9 @@ namespace vc
 			int adierr = pAFD->GetIDP()->GetADIError();
 			double maxRate2 = (adierr == 1) ? 5.0 : (adierr == 2) ? 10.0 : 1.0;
 
-			STS()->SetAnimation(anim_needle_RollErrorCDR, max(0.0, min(1.0, 0.5 + atterr.z / (2.0 * maxRate2))));
-			STS()->SetAnimation(anim_needle_PitchErrorCDR, max(0.0, min(1.0, 0.5 + atterr.x / (2.0 * maxRate2))));
-			STS()->SetAnimation(anim_needle_YawErrorCDR, max(0.0, min(1.0, 0.5 + atterr.y / (2.0 * maxRate2))));
+			driveADI(anim_needle_RollErrorCDR, max(0.0, min(1.0, 0.5 + atterr.z / (2.0 * maxRate2))), false);
+			driveADI(anim_needle_PitchErrorCDR, max(0.0, min(1.0, 0.5 + atterr.x / (2.0 * maxRate2))), false);
+			driveADI(anim_needle_YawErrorCDR, max(0.0, min(1.0, 0.5 + atterr.y / (2.0 * maxRate2))), false);
 		}
 	}
 
