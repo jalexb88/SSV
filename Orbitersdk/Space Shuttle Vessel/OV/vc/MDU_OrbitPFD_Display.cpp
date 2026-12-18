@@ -46,7 +46,8 @@ namespace vc
 		SelectObject( hDC, gdiSSVBFont_h12w7 );
 
 		ADI_STATIC_ORBIT( hDC );
-		if ((MM == 201) || (MM == 202) || (MM == 801))
+		if ((MM >= 104 && MM <= 106) || (MM == 201) || (MM == 202) ||
+			(MM >= 301 && MM <= 303) || (MM == 801))
 		{
 			ADI_ORBIT( hDC, attPitch, attRoll, attYaw );
 			ADI_RATE_ORBIT( hDC, av.x, av.z, av.y, adirate );
@@ -79,7 +80,8 @@ namespace vc
 		skp->SetFont( skpSSVBFont_h12w7 );
 
 		ADI_STATIC_ORBIT( skp );
-		if ((MM == 201) || (MM == 202) || (MM == 801))
+		if ((MM >= 104 && MM <= 106) || (MM == 201) || (MM == 202) ||
+			(MM >= 301 && MM <= 303) || (MM == 801))
 		{
 			ADI_ORBIT( skp, attPitch, attRoll, attYaw );
 			ADI_RATE_ORBIT( skp, av.x, av.z, av.y, adirate );
