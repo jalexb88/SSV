@@ -865,6 +865,15 @@ namespace dps {
 		}
 	}
 
+	VECTOR3 IDP::GetAftADILVLHAttitude( void ) const
+	{
+		// Switch_RM provides the same voted SENSE state used by the RHC and THC.
+		// Read the GNC GPC regardless of the aft CRT's major function selection.
+		const ADISense sense = (pGPC1->ReadCOMPOOL_IS( SCP_SENSE_SWITCH ) == 1)
+			? ADISense::MinusX : ADISense::MinusZ;
+		return GetOrbitalLVLHAttitude( STS(), sense );
+	}
+
 	int IDP::GetADIError( void )
 	{
 		switch (usIDPID)

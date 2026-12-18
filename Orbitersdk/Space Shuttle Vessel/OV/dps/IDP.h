@@ -217,6 +217,8 @@ namespace dps
 		int GetADIAttitude( void );
 		// LVLH ADI angles in degrees: x = pitch, y = yaw, z = roll.
 		VECTOR3 GetADILVLHAttitude( void ) const;
+		// Aft orbital ADI angles in the voted A6U SENSE frame.
+		VECTOR3 GetAftADILVLHAttitude( void ) const;
 		int GetADIError( void );
 		int GetADIRate( void );
 		bool GetMECOConfirmedFlag( void ) const;
