@@ -874,6 +874,15 @@ namespace dps {
 		return GetOrbitalLVLHAttitude( STS(), sense );
 	}
 
+	VECTOR3 IDP::TransformAftADIVector( const VECTOR3& v ) const
+	{
+		// Same voted SENSE switch as the aft attitude ball and controllers.
+		// -X: reverse pitch and roll; -Z: reverse pitch and exchange/reverse yaw and roll.
+		if (pGPC1->ReadCOMPOOL_IS( SCP_SENSE_SWITCH ) == 1)
+			return _V( -v.x, v.y, -v.z );
+		return _V( -v.x, -v.z, -v.y );
+	}
+
 	int IDP::GetADIError( void )
 	{
 		switch (usIDPID)
