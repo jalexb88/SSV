@@ -6,7 +6,7 @@
 
 namespace dps
 {
-	VECTOR3 GetOrbitalLVLHAttitude( VESSEL* vessel )
+	VECTOR3 GetOrbitalLVLHAttitude( VESSEL* vessel, ADISense sense )
 	{
 		// Use the same Earth-centred M50 state and attitude conventions as OrbitDAP,
 		// but obtain the current data directly so the ADI does not require an active DAP.
@@ -19,12 +19,20 @@ namespace dps
 		MATRIX3 bodyToM50;
 		vessel->GetRotationMatrix( bodyToM50 );
 		bodyToM50 = ConvertOrbitersimRotationMatrixToM50( bodyToM50 );
-		const MATRIX3 bodyToLVLH = mul( GetGlobalToLVLHMatrix( pos, vel ), bodyToM50 );
+		MATRIX3 bodyToLVLH = mul( GetGlobalToLVLHMatrix( pos, vel ), bodyToM50 );
+
+		if (sense == ADISense::MinusZ)
+		{
+			// JSC-10511, figure 9-3: -Z sense axes are -Z, -Y, -X in body coordinates.
+			// Transform the sense axes before extracting Euler angles; do not swap Euler angles.
+			const MATRIX3 senseToBody = _M( 0, 0, -1, 0, -1, 0, -1, 0, 0 );
+			bodyToLVLH = mul( bodyToLVLH, senseToBody );
+		}
 
 		// Extract the Y-Z-X (pitch-yaw-roll) Euler angles from the body-to-LVLH matrix.
 		// atan2 avoids the asin domain error and allows pitch and roll over 360 degrees.
 		const double cy = std::hypot( bodyToLVLH.m11, bodyToLVLH.m31 );
-		const double yaw = atan2( bodyToLVLH.m21, cy );
+		double yaw = atan2( bodyToLVLH.m21, cy );
 		double pitch, roll;
 		if (cy > 1.0e-10)
 		{
@@ -37,6 +45,15 @@ namespace dps
 			// Set roll to zero and retain their combined rotation in pitch.
 			pitch = atan2( bodyToLVLH.m13, bodyToLVLH.m33 );
 			roll = 0.0;
+		}
+
+		if (sense == ADISense::MinusX)
+		{
+			// A 180-degree rotation about body Z is equivalent, in Y-Z-X order,
+			// to adding 180 degrees to yaw and reversing roll. Retain the
+			// tested -X gimbal solution instead of forcing yaw back into +/-90 degrees.
+			yaw += PI;
+			roll = -roll;
 		}
 
 		return _V( fmod( pitch * DEG + 360.0, 360.0 ),

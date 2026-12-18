@@ -14,6 +14,7 @@ Date         Developer
 2024/12/30   GLS
 ********************************************/
 #include "MDU.h"
+#include "vc_defs.h"
 #include "../Atlantis.h"
 #include "../dps/IDP.h"
 #include <MathSSV.h>
@@ -34,7 +35,10 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
-		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		// Only the aft flight display uses the selected A6U SENSE frame.
+		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
+			? GetIDP()->GetAftADILVLHAttitude()
+			: GetIDP()->GetADILVLHAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;
@@ -42,7 +46,8 @@ namespace vc
 		SelectObject( hDC, gdiSSVBFont_h12w7 );
 
 		ADI_STATIC_ORBIT( hDC );
-		if ((MM == 201) || (MM == 202) || (MM == 801))
+		if ((MM >= 104 && MM <= 106) || (MM == 201) || (MM == 202) ||
+			(MM >= 301 && MM <= 303) || (MM == 801))
 		{
 			ADI_ORBIT( hDC, attPitch, attRoll, attYaw );
 			ADI_RATE_ORBIT( hDC, av.x, av.z, av.y, adirate );
@@ -64,7 +69,10 @@ namespace vc
 		av.z = -av.z;
 		av.x = -av.x;
 		VECTOR3 atterr = GetIDP()->GetAttitudeCommandErrors();
-		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		// Only the aft flight display uses the selected A6U SENSE frame.
+		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
+			? GetIDP()->GetAftADILVLHAttitude()
+			: GetIDP()->GetADILVLHAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;
@@ -72,7 +80,8 @@ namespace vc
 		skp->SetFont( skpSSVBFont_h12w7 );
 
 		ADI_STATIC_ORBIT( skp );
-		if ((MM == 201) || (MM == 202) || (MM == 801))
+		if ((MM >= 104 && MM <= 106) || (MM == 201) || (MM == 202) ||
+			(MM >= 301 && MM <= 303) || (MM == 801))
 		{
 			ADI_ORBIT( skp, attPitch, attRoll, attYaw );
 			ADI_RATE_ORBIT( skp, av.x, av.z, av.y, adirate );
