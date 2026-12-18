@@ -825,7 +825,7 @@ namespace dps {
 		return;
 	}
 
-	int IDP::GetADIAttitude( void )
+	int IDP::GetADIAttitude( void ) const
 	{
 		switch (usIDPID)
 		{
@@ -840,8 +840,9 @@ namespace dps {
 		}
 	}
 
-	VECTOR3 IDP::GetADILVLHAttitude( void ) const
+	VECTOR3 IDP::GetADISelectedAttitude( void ) const
 	{
+		const bool inertial = (GetADIAttitude() == 2);
 		switch (STS()->GetGPCMajorMode())
 		{
 			case 104:
@@ -853,25 +854,31 @@ namespace dps {
 			case 302:
 			case 303:
 			case 801:
-				return GetOrbitalLVLHAttitude( STS() );
+				return GetADIFrameAttitude( STS(), inertial );
+			case 101:
+			case 102:
+			case 103:
+			case 601:
+				if (inertial) return GetADIFrameAttitude( STS(), true );
+				break;
 			default:
-				// Retain the existing ascent/entry ADI indications until their
-				// flight-phase-specific reference frame calculations are implemented.
-				double pitch = STS()->GetPitch() * DEG;
-				if (pitch <= 0) pitch += 360;
-				double roll = -STS()->GetBank() * DEG;
-				if (roll <= 0) roll += 360;
-				return _V( pitch, 0.0, roll );
+				break;
 		}
+		// Preserve the existing ascent LVLH and entry/landing indications.
+		double pitch = STS()->GetPitch() * DEG;
+		if (pitch <= 0) pitch += 360;
+		double roll = -STS()->GetBank() * DEG;
+		if (roll <= 0) roll += 360;
+		return _V( pitch, 0.0, roll );
 	}
 
-	VECTOR3 IDP::GetAftADILVLHAttitude( void ) const
+	VECTOR3 IDP::GetAftADISelectedAttitude( void ) const
 	{
 		// Switch_RM provides the same voted SENSE state used by the RHC and THC.
 		// Read the GNC GPC regardless of the aft CRT's major function selection.
 		const ADISense sense = (pGPC1->ReadCOMPOOL_IS( SCP_SENSE_SWITCH ) == 1)
 			? ADISense::MinusX : ADISense::MinusZ;
-		return GetOrbitalLVLHAttitude( STS(), sense );
+		return GetADIFrameAttitude( STS(), pIO_Control->GetSWPos( SW_ADI_ATTITUDE_A6U ) == 2, sense );
 	}
 
 	VECTOR3 IDP::TransformAftADIVector( const VECTOR3& v ) const

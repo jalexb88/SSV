@@ -26,7 +26,6 @@ namespace vc
 	void MDU::ORBITPFD( HDC hDC )
 	{
 		int MM = STS()->GetGPCMajorMode();
-		//int adiatt = GetIDP()->GetADIAttitude();
 		int adierr = GetIDP()->GetADIError();
 		int adirate = GetIDP()->GetADIRate();
 		VECTOR3 av;// x = pitch, y = yaw, z = roll
@@ -42,8 +41,8 @@ namespace vc
 		}
 		// Only the aft flight display uses the selected A6U SENSE frame.
 		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
-			? GetIDP()->GetAftADILVLHAttitude()
-			: GetIDP()->GetADILVLHAttitude();
+			? GetIDP()->GetAftADISelectedAttitude()
+			: GetIDP()->GetADISelectedAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;
@@ -65,7 +64,6 @@ namespace vc
 	void MDU::ORBITPFD( oapi::Sketchpad* skp )
 	{
 		int MM = STS()->GetGPCMajorMode();
-		//int adiatt = GetIDP()->GetADIAttitude();
 		int adierr = GetIDP()->GetADIError();
 		int adirate = GetIDP()->GetADIRate();
 		VECTOR3 av;// x = pitch, y = yaw, z = roll
@@ -81,8 +79,8 @@ namespace vc
 		}
 		// Only the aft flight display uses the selected A6U SENSE frame.
 		const VECTOR3 attitude = (usMDUID == MDUID_AFD1)
-			? GetIDP()->GetAftADILVLHAttitude()
-			: GetIDP()->GetADILVLHAttitude();
+			? GetIDP()->GetAftADISelectedAttitude()
+			: GetIDP()->GetADISelectedAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;

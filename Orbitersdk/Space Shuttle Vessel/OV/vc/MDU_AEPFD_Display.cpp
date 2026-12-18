@@ -51,7 +51,7 @@ namespace vc
 		STS()->GetRelativeVel( STS()->GetSurfaceRef(), v3vi );
 		double vi = length( v3vi ) * MPS2FPS * 0.001;
 		double Altitude_ft = STS()->GetAltitude() * MPS2FPS;
-		int adiatt = 1;//GetIDP()->GetADIAttitude();
+		const int adiatt = (GetIDP()->GetADIAttitude() == 2) ? 2 : 1;
 		int adierr = GetIDP()->GetADIError();
 		int adirate = GetIDP()->GetADIRate();
 		VECTOR3 vel;
@@ -64,7 +64,7 @@ namespace vc
 		av.x = -av.x;
 		VECTOR3 atterr;
 		VECTOR3 rates;
-		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		const VECTOR3 attitude = GetIDP()->GetADISelectedAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;
@@ -312,7 +312,7 @@ namespace vc
 		STS()->GetRelativeVel( STS()->GetSurfaceRef(), v3vi );
 		double vi = length( v3vi ) * MPS2FPS * 0.001;
 		double Altitude_ft = STS()->GetAltitude() * MPS2FPS;
-		int adiatt = 1;//GetIDP()->GetADIAttitude();
+		const int adiatt = (GetIDP()->GetADIAttitude() == 2) ? 2 : 1;
 		int adierr = GetIDP()->GetADIError();
 		int adirate = GetIDP()->GetADIRate();
 		VECTOR3 vel;
@@ -325,7 +325,7 @@ namespace vc
 		av.x = -av.x;
 		VECTOR3 atterr;
 		VECTOR3 rates;
-		const VECTOR3 attitude = GetIDP()->GetADILVLHAttitude();
+		const VECTOR3 attitude = GetIDP()->GetADISelectedAttitude();
 		const double attPitch = attitude.x;
 		const double attYaw = attitude.y;
 		const double attRoll = attitude.z;
