@@ -2156,7 +2156,13 @@ void OMSBurnSoftware::OMS_TSK()
 
 VECTOR3 OMSBurnSoftware::GetAttitudeCommandErrors() const
 {
-	if ((BurnInProg == false) || (OMS != 3)) return pOrbitDAP->GetAttitudeErrors(); // OMS || no burn
-	else return VGO_DISP;// RCS
+	if (BurnInProg && (OMS == 3)) return VGO_DISP;// RCS
+	// Transition DAP: loaded burn attitude is the display reference even before MNVR.
+	const unsigned int mm = GetMajorMode();
+	// MM303 uses the EI-5 attitude calculated by PRE_ENT_COAST_TSK.
+	if (mm == 303) return pOrbitDAP->GetBurnAttitudeErrors(BurnAtt);
+	if ((((mm >= 104) && (mm <= 106)) || (mm == 301) || (mm == 302)) && MnvrLoad && !BurnCompleted)
+		return pOrbitDAP->GetBurnAttitudeErrors(BurnAtt);
+	return pOrbitDAP->GetAttitudeErrors();
 }
 }

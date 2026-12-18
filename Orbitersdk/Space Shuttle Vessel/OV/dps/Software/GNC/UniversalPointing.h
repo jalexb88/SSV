@@ -164,6 +164,9 @@ namespace dps
 		bool OnParseLine(const char* keyword, const char* value) override;
 		void OnSaveState(FILEHANDLE scn) const override;
 
+		bool IsTotalErrorSelected() const;
+		VECTOR3 GetTotalAttitudeErrors() const; // Fly-to errors in R/P/Y, deg
+
 		bool Get_MNVR_TRACK_OPTION() const;
 		void GetRequiredQuaternion(double& QS, VECTOR3& QV) const;
 		VECTOR3 Get_REQD_BRATE() const;

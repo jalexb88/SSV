@@ -265,6 +265,7 @@ public:
 	void OnSaveState(FILEHANDLE scn) const override;
 
 	VECTOR3 GetAttitudeErrors( void ) const;
+	VECTOR3 GetBurnAttitudeErrors(const VECTOR3& degINRTLAtt) const;
 	bool GetTimeToAttitude( double& time ) const;
 
 	bool ItemInput( int item, const char* Data );

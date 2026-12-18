@@ -826,6 +826,7 @@ namespace dps
 		OPT_FUT = 0;
 		MON_AXIS = 1;
 		ERR_SEL = true;
+		TOT_ERR = _V(0, 0, 0);
 
 		OPT_PROC = 0;
 		ROT_IC = false;
@@ -1491,13 +1492,16 @@ namespace dps
 		ATT_ERROR();
 
 		//The selection of total or DAP attitude errors is indicated by the total/DAP attitude error selection discrete.
-		if (ERR_SEL == false)
+		if (ERR_SEL && (GetMajorMode() / 100 != 2))
 		{
-			ERR = pOrbitDAP->GetAttitudeErrors();
+			ERR = TOT_ERR;
 		}
 		else
 		{
-			ERR = TOT_ERR;
+			// Use the same selected error as the ADI in OPS 2.
+			// Convert ADI P/Y/R errors to the displayed fly-to R/P/Y values.
+			const VECTOR3 displayError = -pOrbitDAP->GetAttitudeErrors();
+			ERR = _V(displayError.z, displayError.x, displayError.y);
 		}
 
 		//The selected monitor axis, MON_AXIS, controls the sense in which certain display parameters are computed
@@ -1673,6 +1677,16 @@ namespace dps
 
 		// RT_LOS is the rendezvous target line-of-sight expressed in orbiter body coordinates (TBD)
 		// RT_LOS = QUAT_XFORM(Q_BOD_M50_S, Q_BOD_M50_V, RREL);
+	}
+
+	bool UniversalPointing::IsTotalErrorSelected() const
+	{
+		return ERR_SEL;
+	}
+
+	VECTOR3 UniversalPointing::GetTotalAttitudeErrors() const
+	{
+		return TOT_ERR;
 	}
 
 	bool UniversalPointing::Get_MNVR_TRACK_OPTION() const

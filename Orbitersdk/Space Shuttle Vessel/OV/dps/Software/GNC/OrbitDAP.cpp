@@ -2619,7 +2619,34 @@ MATRIX3 OrbitDAP::GetCurrentLVLHAttMatrix() const
 
 VECTOR3 OrbitDAP::GetAttitudeErrors( void ) const
 {
+	// ERR TOT/ERR DAP selection is owned by Universal Pointing in OPS 2.
+	if ((GetMajorMode() / 100 == 2) && !bFirstStep && pUniversalPointing->IsTotalErrorSelected())
+	{
+		if (DAPControlMode == LVLH) return _V(0.0, 0.0, 0.0);
+
+		// A DAP-owned maneuver (e.g. OMS burn) has its own target, even in INRTL.
+		if (CurManeuver.IsValid && (CurManeuver.Type != AttManeuver::UP) &&
+			((DAPControlMode == AUTO) || (DAPControlMode == INRTL)))
+		{
+			MATRIX3 target = CurManeuver.tgtMatrix;
+			if (CurManeuver.Type == AttManeuver::LVLH_TRK)
+				target = mul(GetCurrentLVLHRefMatrix(), target);
+			return -GetYZX_PYRAnglesFromMatrix(GetRotationErrorMatrix(curM50Matrix, target))*DEG;
+		}
+
+		// Universal Pointing supplies fly-to errors in R/P/Y.
+		// Convert to the ADI interface's P/Y/R axis order and sign convention.
+		const VECTOR3 total = pUniversalPointing->GetTotalAttitudeErrors();
+		return _V(-total.y, -total.z, -total.x);
+	}
 	return -ATT_ERR;
+}
+
+VECTOR3 OrbitDAP::GetBurnAttitudeErrors(const VECTOR3& degINRTLAtt) const
+{
+	if (bFirstStep) return -ATT_ERR;
+	const MATRIX3 target = GetRotationMatrixYZX(_V(degINRTLAtt.data[ROLL], degINRTLAtt.data[PITCH], degINRTLAtt.data[YAW])*RAD);
+	return -GetYZX_PYRAnglesFromMatrix(GetRotationErrorMatrix(curM50Matrix, target))*DEG;
 }
 
 bool OrbitDAP::GetTimeToAttitude( double& time ) const
